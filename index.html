@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARVY Guest house &amp; Kos — Manajemen Properti</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAFAFA;
+      color: #18181B;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .surface {
+      background-color: #FFFFFF;
+      border: 1px solid #E4E4E7;
+    }
+    .phone-frame {
+      width: 382px;
+      max-width: 100%;
+      height: 760px;
+      border-radius: 40px;
+      border: 8px solid #18181B;
+      box-shadow: 0 24px 55px -12px rgba(24, 24, 27, 0.18);
+      background: #FAFAFA;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-notch {
+      width: 104px;
+      height: 20px;
+      background: #18181B;
+      border-radius: 999px;
+      margin: 7px auto 3px;
+      flex-shrink: 0;
+    }
+    @keyframes catPeek {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-1.5deg); }
+    }
+    . {
+      animation: catPeek 2.4s ease-in-out infinite;
+    }
+    @keyframes orangeHeadBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2.5px); } }
+    @keyframes orangeWave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-16deg); } 50% { transform: rotate(8deg); } 75% { transform: rotate(-14deg); } }
+    @keyframes orangeBlink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(0.08); } }
+    @keyframes orangeEar { 0%, 88%, 100% { transform: rotate(0deg); } 92% { transform: rotate(-6deg); } 96% { transform: rotate(4deg); } }
+    .ocat-bob { animation: orangeHeadBob 2.4s ease-in-out infinite; }
+    .ocat-wave { transform-origin: 21px 56px; animation: orangeWave 1.35s ease-in-out infinite; }
+    .ocat-eye { transform-origin: center 39px; animation: orangeBlink 3.6s infinite; }
+    .ocat-ear { transform-origin: 26px 22px; animation: orangeEar 4.5s infinite; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+      .print-paper { border: none !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Bar (Shown when logged in) -->
+  <header id="main-header" class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E4E4E7] hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[#18181B] text-white flex items-center justify-center shrink-0">
+          <span class="font-display font-bold text-xs tracking-tight">AV</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-semibold text-sm text-[#18181B] truncate">ARVY Guest house &amp; Kos</span>
+            <span id="sync-indicator" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46]">Realtime Aktif</span>
+          </div>
+          <p class="text-[11px] text-[#71717A] truncate max-w-md hidden sm:block">Jl. Pattimura, Gang Family 1, Perumahan Sosial RT 49, Krayan II, Balikpapan Utara</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-sync-settings" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-[11px] font-medium text-[#52525B] hover:text-[#18181B]">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span>Cloud Sync</span>
+        </button>
+        <button id="btn-export-excel" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-[#ECFDF5] text-[11px] font-semibold text-[#065F46] hover:bg-[#D1FAE5]">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span>Export Excel</span>
+        </button>
+        <button id="btn-export" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-[11px] font-medium text-[#52525B] hover:text-[#18181B]">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Backup</span>
+        </button>
+        <label class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-[11px] font-medium text-[#52525B] hover:text-[#18181B] cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Pulihkan</span>
+          <input id="input-import" type="file" accept=".json" class="hidden" />
+        </label>
+        <div class="flex items-center bg-[#F4F4F5] p-0.5 rounded-lg border border-[#E4E4E7]">
+          <button id="mode-web" type="button" class="mode-btn flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#18181B] text-white">
+            <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+            <span>Web</span>
+          </button>
+          <button id="mode-mobile" type="button" class="mode-btn flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium text-[#71717A] hover:text-[#18181B]">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            <span>iOS / Android</span>
+          </button>
+        </div>
+        <button id="btn-logout" type="button" title="Keluar" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] text-[11px] font-medium text-[#71717A] hover:text-[#18181B]">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
+    <div id="app-shell-wrapper"></div>
+  </main>
+
+  <!-- Modal: Tambah Kamar Baru -->
+  <div id="add-room-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="surface rounded-xl max-w-md w-full p-4 shadow-xl space-y-3">
+      <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+        <h3 class="font-display font-semibold text-sm text-[#18181B]">Tambah Kamar Baru</h3>
+        <button type="button" data-close="add-room-modal" class="p-1 rounded-md text-[#71717A] hover:text-[#18181B]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="add-room-form" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[#52525B] mb-1">Nomor Kamar</label>
+            <input id="new-room-number" type="text" required placeholder="Contoh: Kamar 01" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+          <div>
+            <label class="block text-[#52525B] mb-1">Kapasitas</label>
+            <select id="new-room-cap" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]">
+              <option value="1 Orang">1 Orang</option>
+              <option value="2 Orang">2 Orang</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[#52525B] mb-1">Harga / Bulan (Rp)</label>
+            <input id="new-room-price" type="number" required min="100000" step="50000" placeholder="1500000" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] tabular focus:outline-none focus:border-[#18181B]" />
+          </div>
+          <div>
+            <label class="block text-[#52525B] mb-1">Deposit (Rp)</label>
+            <input id="new-room-deposit" type="number" required min="0" step="50000" placeholder="500000" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] tabular focus:outline-none focus:border-[#18181B]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[#52525B] mb-1.5">Fasilitas</label>
+          <div id="facility-chips" class="flex flex-wrap gap-1.5">
+            ${['AC', 'TV', 'Shower', 'Kloset Duduk', 'Pemanas Air', 'Kasur', 'Lemari', 'Meja', 'KM Dalam'].map(f => `
+              <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E4E4E7] bg-[#FAFAFA] cursor-pointer text-[11px] text-[#18181B]">
+                <input type="checkbox" value="${f}" class="accent-[#18181B]" />
+                <span>${f}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="add-room-modal" class="px-3.5 py-1.5 rounded-lg border border-[#E4E4E7] text-[#52525B]">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Simpan Kamar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Input / Edit Data Penghuni -->
+  <div id="checkin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="surface rounded-xl max-w-md w-full p-4 shadow-xl space-y-3">
+      <div class="flex items-start justify-between border-b border-[#E4E4E7] pb-2.5">
+        <div>
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">Data Penghuni</span>
+          <h3 id="checkin-room-title" class="font-display font-semibold text-sm text-[#18181B]">Isi Data Penghuni</h3>
+        </div>
+        <button type="button" data-close="checkin-modal" class="p-1 rounded-md text-[#71717A] hover:text-[#18181B]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="checkin-form" class="space-y-2.5 text-xs">
+        <input type="hidden" id="checkin-room-id" />
+        <div>
+          <label class="block text-[#52525B] mb-1">Nama Lengkap (Sesuai KTP)</label>
+          <input id="ci-name" type="text" required placeholder="Nama penghuni" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[#52525B] mb-1">No. NIK KTP</label>
+            <input id="ci-ktp" type="text" required placeholder="16 digit NIK" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+          <div>
+            <label class="block text-[#52525B] mb-1">No. WhatsApp</label>
+            <input id="ci-phone" type="text" required placeholder="08xxxxxxxxxx" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[#52525B] mb-1">Jenis Kelamin</label>
+            <select id="ci-gender" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]">
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[#52525B] mb-1">Pekerjaan</label>
+            <select id="ci-job" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]">
+              <option value="Pekerja">Pekerja</option>
+              <option value="Mahasiswa">Mahasiswa</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[#52525B] mb-1">Tanggal Jatuh Tempo (1-31)</label>
+            <input id="ci-due" type="number" required min="1" max="31" value="6" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+          <div>
+            <label class="block text-[#52525B] mb-1">Kontak Darurat</label>
+            <input id="ci-emergency" type="text" required placeholder="08xx (Keluarga)" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="checkin-modal" class="px-3.5 py-1.5 rounded-lg border border-[#E4E4E7] text-[#52525B]">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Simpan Check-In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Aktivitas Kos -->
+  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="surface rounded-xl max-w-md w-full p-4 shadow-xl space-y-3">
+      <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+        <h3 class="font-display font-semibold text-sm text-[#18181B]">Catat Aktivitas &amp; Perawatan Kos</h3>
+        <button type="button" data-close="activity-modal" class="p-1 rounded-md text-[#71717A] hover:text-[#18181B]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="activity-form" class="space-y-2.5 text-xs">
+        <div>
+          <label class="block text-[#52525B] mb-1">Kategori Aktivitas Kos</label>
+          <select id="act-cat" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]">
+            <option value="Cuci & Servis AC">Cuci &amp; Servis AC</option>
+            <option value="Kebersihan & Sampah">Kebersihan Area Umum &amp; Sampah</option>
+            <option value="Cek Pompa & Air PDAM">Cek Pompa Air / Tandon / PDAM</option>
+            <option value="Listrik & Lampu Umum">Token Listrik Umum &amp; Lampu</option>
+            <option value="Cek Wi-Fi & CCTV">Cek Wi-Fi &amp; CCTV</option>
+            <option value="Perbaikan Kamar">Perbaikan Kamar / Kunci / Keran</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[#52525B] mb-1">Detail Pekerjaan / Lokasi</label>
+          <input id="act-title" type="text" required placeholder="Contoh: Cuci AC Kamar 01 & 02 / Sedot Tandon" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[#52525B] mb-1">Tanggal (Des 2026)</label>
+            <input id="act-day" type="number" required min="1" max="31" value="6" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+          <div>
+            <label class="block text-[#52525B] mb-1">Estimasi Biaya (Rp)</label>
+            <input id="act-cost" type="number" min="0" step="5000" value="0" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] tabular focus:outline-none focus:border-[#18181B]" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="activity-modal" class="px-3.5 py-1.5 rounded-lg border border-[#E4E4E7] text-[#52525B]">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Simpan Aktivitas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Catat Transaksi -->
+  <div id="tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="surface rounded-xl max-w-md w-full p-4 shadow-xl space-y-3">
+      <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+        <h3 class="font-display font-semibold text-sm text-[#18181B]">Catat Transaksi</h3>
+        <button type="button" data-close="tx-modal" class="p-1 rounded-md text-[#71717A] hover:text-[#18181B]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="tx-form" class="space-y-2.5 text-xs">
+        <div>
+          <label class="block text-[#52525B] mb-1">Jenis</label>
+          <select id="tx-type" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]">
+            <option value="masuk">Pemasukan</option>
+            <option value="keluar">Pengeluaran</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[#52525B] mb-1">Keterangan</label>
+          <input id="tx-desc" type="text" required placeholder="Contoh: Token Listrik Umum / Sewa Kamar" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+        </div>
+        <div>
+          <label class="block text-[#52525B] mb-1">Nominal (Rp)</label>
+          <input id="tx-amount" type="number" required min="1000" step="1000" placeholder="250000" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-[#18181B] tabular focus:outline-none focus:border-[#18181B]" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="tx-modal" class="px-3.5 py-1.5 rounded-lg border border-[#E4E4E7] text-[#52525B]">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Pengaturan Realtime Cloud Sync -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="surface rounded-xl max-w-md w-full p-4 shadow-xl space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+        <h3 class="font-display font-semibold text-sm text-[#18181B]">Integrasi Realtime Antar-Perangkat</h3>
+        <button type="button" data-close="sync-modal" class="p-1 rounded-md text-[#71717A]"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-[#52525B] leading-relaxed">Saat ini seluruh data tersinkronisasi <strong>realtime</strong> antar tab/komponen melalui <em>BroadcastChannel</em> &amp; penyimpanan lokal. Untuk sinkronisasi lintas HP (iOS, Android, Web) saat di-hosting gratis, masukkan kredensial <strong>Supabase Free Tier</strong> Anda di bawah ini:</p>
+      <div class="p-2.5 rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] text-[10px] font-mono text-[#52525B] select-all">
+        CREATE TABLE IF NOT EXISTS kos_state (id text primary key, data jsonb, updated_at timestamptz default now());
+      </div>
+      <form id="sync-form" class="space-y-2.5">
+        <div>
+          <label class="block text-[#52525B] mb-1">Supabase Project URL (Opsional)</label>
+          <input id="sync-url" type="url" placeholder="https://xxxx.supabase.co" class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-[#18181B]" />
+        </div>
+        <div>
+          <label class="block text-[#52525B] mb-1">Supabase Anon Key (Opsional)</label>
+          <input id="sync-key" type="text" placeholder="eyJhbGciOi..." class="w-full rounded-lg border border-[#E4E4E7] px-3 py-2 text-[#18181B]" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close="sync-modal" class="px-3.5 py-1.5 rounded-lg border border-[#E4E4E7] text-[#52525B]">Tutup</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Simpan Konfigurasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast with Cropped HD Orange Cat -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 bg-[#18181B] text-white px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-medium">
+    <span id="toast-cat" class="shrink-0"></span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'arvy_kos_production_v1';
+    const PROPERTY_INFO = {
+      name: 'ARVY Guest house & Kos',
+      owner: 'Pemilik ARVY Guest house & Kos',
+      address: 'Jl. Pattimura, Gang Family 1 Jl. Perumahan Sosial No.RT. 49, Krayan II, Kec. Balikpapan Utara, Kota Balikpapan, Kalimantan Timur 76126'
+    };
+
+    const ACTIVITY_CATEGORIES = [
+      'Cuci & Servis AC',
+      'Kebersihan & Sampah',
+      'Cek Pompa & Air PDAM',
+      'Listrik & Lampu Umum',
+      'Cek Wi-Fi & CCTV',
+      'Perbaikan Kamar'
+    ];
+
+    // Murni kosong — siap di-input sendiri oleh pemilik kos!
+    const defaultState = {
+      ownerAccount: null, // { email, password } -> Dibuat sendiri oleh pemilik di awal!
+      isAuthenticated: false,
+      tenantLinkMode: false,
+      viewMode: 'web',
+      mobileOS: 'ios',
+      activeTab: 'dashboard',
+      selectedRoomId: null,
+      roomFilter: 'all',
+      roomSearch: '',
+      financeSubTab: 'ringkasan',
+      contractCustomNote: 'Listrik kamar menggunakan token pribadi. Dilarang merokok di dalam kamar, membawa tamu menginap tanpa izin pengelola, dan membuat kegaduhan setelah pukul 22.00 WITA.',
+      tenantSig: null,
+      selectedDay: 6,
+      calendarFilter: 'semua',
+      supabaseUrl: '',
+      supabaseKey: '',
+      rooms: [],
+      transactions: [],
+      activities: []
+    };
+
+    let state = loadState();
+    let profitChart = null;
+    let bc = null;
+    try {
+      bc = new BroadcastChannel('arvy_kos_realtime');
+      bc.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'SYNC_STATE') {
+          state = { ...defaultState, ...ev.data.payload };
+          renderMain();
+        }
+      };
+    } catch (e) {}
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...defaultState, ...JSON.parse(raw) };
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    let lastSyncTs = 0;
+    async function pushToSupabase(payload) {
+      if (!payload.supabaseUrl || !payload.supabaseKey) return;
+      try {
+        const cleanUrl = payload.supabaseUrl.replace(/\/+$/, '');
+        await fetch(`${cleanUrl}/rest/v1/kos_state`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': payload.supabaseKey,
+            'Authorization': 'Bearer ' + payload.supabaseKey,
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({ id: 'arvy_main', data: payload, updated_at: new Date().toISOString() })
+        });
+      } catch (e) {}
+    }
+
+    async function pullFromSupabase() {
+      if (!state.supabaseUrl || !state.supabaseKey) return;
+      try {
+        const cleanUrl = state.supabaseUrl.replace(/\/+$/, '');
+        const res = await fetch(`${cleanUrl}/rest/v1/kos_state?id=eq.arvy_main&select=data,updated_at`, {
+          headers: { 'apikey': state.supabaseKey, 'Authorization': 'Bearer ' + state.supabaseKey }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (rows && rows[0] && rows[0].data) {
+          const ts = new Date(rows[0].updated_at).getTime();
+          if (ts > lastSyncTs) {
+            lastSyncTs = ts;
+            const keepAuth = state.isAuthenticated;
+            const keepMode = state.viewMode;
+            const keepTab = state.activeTab;
+            state = { ...defaultState, ...rows[0].data, isAuthenticated: keepAuth, viewMode: keepMode, activeTab: keepTab };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderMain();
+          }
+        }
+      } catch (e) {}
+    }
+    setInterval(pullFromSupabase, 5000);
+
+    function saveState() {
+      try {
+        lastSyncTs = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (bc) bc.postMessage({ type: 'SYNC_STATE', payload: state });
+        pushToSupabase(state);
+      } catch (e) {}
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          state = { ...defaultState, ...JSON.parse(e.newValue) };
+          renderMain();
+        } catch (err) {}
+      }
+    });
+
+    function orangeCatSVG(sizeClass = 'w-20 h-20') {
+      return `
+        <svg class="${sizeClass} ocat-bob shrink-0" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="6" y1="62" x2="74" y2="62" stroke="#27272A" stroke-width="2.2" stroke-linecap="round" />
+          <g class="ocat-ear">
+            <path d="M24 27 L20 11 L35 20 Z" fill="#F59E42" stroke="#27272A" stroke-width="2.2" stroke-linejoin="round" />
+            <path d="M24 23 L22 14.5 L31 20 Z" fill="#FDA4AF" />
+          </g>
+          <path d="M58 27 L62 11 L47 20 Z" fill="#F59E42" stroke="#27272A" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M58 23 L60 14.5 L51 20 Z" fill="#FDA4AF" />
+          <ellipse cx="41" cy="39" rx="20" ry="17" fill="#F59E42" stroke="#27272A" stroke-width="2.2" />
+          <path d="M26 42 C26 52, 33 55, 41 55 C49 55, 56 52, 56 42 C51 44, 46 40, 41 37 C36 40, 31 44, 26 42 Z" fill="#FFF7EB" />
+          <path d="M41 22.5 L41 28.5" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" />
+          <path d="M36 24 L37 28" stroke="#B45309" stroke-width="2" stroke-linecap="round" />
+          <path d="M46 24 L45 28" stroke="#B45309" stroke-width="2" stroke-linecap="round" />
+          <path d="M21 39 L14 37.5 M21 43 L14 44" stroke="#27272A" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M61 39 L68 37.5 M61 43 L68 44" stroke="#27272A" stroke-width="1.6" stroke-linecap="round" />
+          <g class="ocat-eye">
+            <circle cx="33.5" cy="38" r="2.7" fill="#18181B" />
+            <circle cx="34.4" cy="37" r="0.9" fill="#FFFFFF" />
+            <circle cx="48.5" cy="38" r="2.7" fill="#18181B" />
+            <circle cx="49.4" cy="37" r="0.9" fill="#FFFFFF" />
+          </g>
+          <ellipse cx="28" cy="42.5" rx="2.8" ry="1.5" fill="#FDA4AF" opacity="0.75" />
+          <ellipse cx="54" cy="42.5" rx="2.8" ry="1.5" fill="#FDA4AF" opacity="0.75" />
+          <polygon points="39.5,41.5 42.5,41.5 41,43.5" fill="#FB7185" />
+          <path d="M38 45 Q41 47.5 44 45" stroke="#27272A" stroke-width="1.6" stroke-linecap="round" fill="none" />
+          <ellipse cx="53" cy="60" rx="5.5" ry="3.8" fill="#FFF7EB" stroke="#27272A" stroke-width="2" />
+          <g class="ocat-wave">
+            <path d="M23 58 C17 53, 13 44, 15 39 C17 35, 23 36, 24 41 C25 46, 26 54, 23 58 Z" fill="#F59E42" stroke="#27272A" stroke-width="2.1" stroke-linejoin="round" />
+            <ellipse cx="19" cy="40.5" rx="3.2" ry="2.6" fill="#FFF7EB" />
+            <circle cx="19" cy="42.5" r="1.4" fill="#FDA4AF" />
+            <circle cx="17" cy="38.5" r="0.9" fill="#FDA4AF" />
+            <circle cx="19.5" cy="37.8" r="0.9" fill="#FDA4AF" />
+            <circle cx="21.5" cy="39" r="0.9" fill="#FDA4AF" />
+          </g>
+        </svg>
+      `;
+    }
+    const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-cat').innerHTML = orangeCatSVG('w-9 h-9');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden'); t.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2800);
+    }
+
+    function miniRingSVG(pct, color, trackColor = '#E4E4E7') {
+      const r = 21;
+      const c = 2 * Math.PI * r;
+      const offset = c - (Math.min(100, Math.max(0, pct)) / 100) * c;
+      return `
+        <svg class="w-14 h-14 -rotate-90 shrink-0" viewBox="0 0 56 56">
+          <circle cx="28" cy="28" r="${r}" fill="none" stroke="${trackColor}" stroke-width="5" />
+          <circle cx="28" cy="28" r="${r}" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    // --- LOGIN / REGISTER PEMILIK (Tanpa Akun Demo!) ---
+    function renderAuthScreen() {
+      const hasAccount = Boolean(state.ownerAccount && state.ownerAccount.email);
+      return `
+        <div class="min-h-[84vh] flex items-center justify-center px-3">
+          <div class="surface rounded-2xl max-w-sm w-full p-6 space-y-5 shadow-sm">
+            <div class="flex flex-col items-center text-center space-y-2">
+              ${orangeCatSVG('w-24 h-24')}
+              <h1 class="font-display font-bold text-lg text-[#18181B]">ARVY Guest house &amp; Kos</h1>
+              <p class="text-xs text-[#71717A]">${hasAccount ? 'Masuk menggunakan akun pemilik kos Anda' : 'Buat akun pemilik kos terlebih dahulu untuk mengamankan data'}</p>
+            </div>
+
+            <form id="auth-form" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-medium text-[#52525B] mb-1">Email Pemilik</label>
+                <input id="auth-email" type="email" required placeholder="nama@email.com" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-sm text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+              </div>
+              <div>
+                <label class="block font-medium text-[#52525B] mb-1">Kata Sandi</label>
+                <input id="auth-pass" type="password" required minlength="4" placeholder="Minimal 4 karakter" class="w-full rounded-lg bg-white border border-[#E4E4E7] px-3 py-2 text-sm text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+              </div>
+              <p id="auth-error" class="text-[11px] text-rose-600 hidden"></p>
+              <button type="submit" class="w-full py-2.5 rounded-lg bg-[#18181B] text-white font-semibold text-xs hover:bg-[#27272A] transition-colors">
+                ${hasAccount ? 'Masuk ke Dashboard' : 'Buat Akun & Mulai Kelola Kos'}
+              </button>
+            </form>
+
+            ${hasAccount ? `
+              <div class="pt-3 border-t border-[#E4E4E7] text-center">
+                <button type="button" id="btn-reset-owner" class="text-[11px] text-[#71717A] hover:text-[#18181B] underline">Reset akun pemilik (data tetap tersimpan)</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- SHARE-LINK HALAMAN CALON PENGHUNI ---
+    function renderTenantShareView() {
+      const r = state.rooms.find(x => x.id === state.selectedRoomId) || state.rooms[0];
+      if (!r) {
+        return `
+          <div class="max-w-md mx-auto py-12 text-center space-y-3 surface rounded-xl p-6">
+            <p class="text-sm font-semibold text-[#18181B]">Belum ada kamar yang dipilih untuk Share-Link.</p>
+            <button type="button" data-action="exit-tenant-share" class="px-4 py-2 rounded-lg bg-[#18181B] text-white text-xs font-semibold">Kembali ke Pemilik</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="max-w-xl mx-auto py-4 space-y-4">
+          <div class="no-print flex items-center justify-between surface rounded-xl px-4 py-2.5 text-xs">
+            <div class="flex items-center gap-3">
+              ${orangeCatSVG('w-10 h-10')}
+              <div>
+                <span class="font-semibold text-[#18181B] block">Link Perjanjian Sewa (Calon Penghuni)</span>
+                <span class="text-[11px] text-[#71717A]">Tanpa login • Langsung tersambung ke pemilik</span>
+              </div>
+            </div>
+            <button type="button" data-action="exit-tenant-share" class="px-3 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold shrink-0">Kembali</button>
+          </div>
+
+          <div class="print-paper surface rounded-xl p-5 sm:p-6 space-y-4 text-xs">
+            <div class="text-center border-b border-[#E4E4E7] pb-3">
+              <p class="font-bold text-[11px] uppercase tracking-wider text-[#52525B]">${PROPERTY_INFO.name}</p>
+              <p class="text-[10px] text-[#71717A] max-w-md mx-auto">${PROPERTY_INFO.address}</p>
+              <h2 class="font-display font-bold text-base text-[#18181B] mt-1.5">SURAT PERJANJIAN SEWA KOS</h2>
+              <p class="text-[11px] text-[#71717A]">Nomor: ARVY/2026/${String(r.num).padStart(3, '0')}</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAFAFA] p-3 rounded-lg border border-[#E4E4E7]">
+              <div>
+                <p class="text-[#71717A]">Pihak Pertama (Pemilik Kos):</p>
+                <p class="font-semibold text-[#18181B]">${PROPERTY_INFO.owner}</p>
+                <p class="text-[#52525B]">${r.number} (${r.type})</p>
+              </div>
+              <div>
+                <p class="text-[#71717A]">Pihak Kedua (Calon Penghuni):</p>
+                <p class="font-semibold text-[#18181B]">${r.tenant} (KTP: ${r.ktp})</p>
+                <p class="text-[#52525B] tabular">${rupiah(r.price)}/bln • Deposit ${rupiah(r.deposit)}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2 leading-relaxed text-[12px] text-[#27272A]">
+              <p><strong>Pasal 1 — Sewa &amp; Pembayaran:</strong> Masa sewa berlaku mulai ${r.startDate} dan dibayarkan setiap tanggal ${r.dueDay} sebesar ${rupiah(r.price)}.</p>
+              <p><strong>Pasal 2 — Deposit:</strong> Uang jaminan sebesar ${rupiah(r.deposit)} dikembalikan saat check-out apabila kondisi kamar dan fasilitas baik.</p>
+              <p><strong>Pasal 3 — Peraturan &amp; Tata Tertib:</strong> ${state.contractCustomNote}</p>
+            </div>
+
+            ${r.contractSigned ? `
+              <div class="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center gap-3">
+                ${orangeCatSVG('w-10 h-10')}
+                <div>
+                  <p class="font-bold text-xs">Perjanjian Sudah Ditandatangani &amp; Tersambung ke Pemilik!</p>
+                  <p class="text-[11px]">Status ${r.number} di aplikasi Pemilik otomatis menjadi Aktif.</p>
+                </div>
+              </div>
+              <div class="no-print flex justify-end">
+                <button type="button" data-action="print-contract" class="px-4 py-2 rounded-lg bg-[#18181B] text-white font-semibold">Unduh / Cetak PDF</button>
+              </div>
+            ` : `
+              <div class="pt-3 border-t border-[#E4E4E7] space-y-2.5">
+                <div class="flex justify-between items-center">
+                  <span class="font-semibold text-[#18181B]">Tanda Tangan Calon Penghuni (${r.tenant})</span>
+                  <button type="button" data-action="clear-tenant-sig" class="text-rose-600 font-medium">Ulangi</button>
+                </div>
+                <canvas id="tenant-sig-canvas" class="w-full h-28 bg-[#FAFAFA] border-2 border-dashed border-[#D4D4D8] rounded-lg cursor-crosshair touch-none"></canvas>
+                <button type="button" data-action="finish-contract" data-id="${r.id}" class="w-full py-2.5 rounded-lg bg-[#18181B] text-white font-semibold">
+                  Setujui &amp; Kirim Tanda Tangan ke Pemilik Kos
+                </button>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 1. DASHBOARD ---
+    function renderDashboard() {
+      const total = state.rooms.length;
+      const occ = state.rooms.filter(r => r.status === 'terisi');
+      const occPct = total ? Math.round((occ.length / total) * 100) : 0;
+      const late = state.rooms.filter(r => r.payStatus === 'telat').length;
+      const soon = state.rooms.filter(r => r.payStatus === 'segera').length;
+
+      const male = occ.filter(r => r.gender === 'Laki-laki').length;
+      const malePct = occ.length ? Math.round((male / occ.length) * 100) : 0;
+      const worker = occ.filter(r => r.job === 'Pekerja').length;
+      const workerPct = occ.length ? Math.round((worker / occ.length) * 100) : 0;
+
+      const pendingActs = state.activities.filter(a => !a.done);
+
+      return `
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-[#18181B]">Dashboard</h1>
+              <p class="text-xs text-[#71717A]">Ringkasan operasional ${PROPERTY_INFO.name}</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="hidden sm:block text-right text-xs leading-tight">
+                <span class="font-semibold text-[#18181B] block">Halo, Pengelola!</span>
+                <span class="text-[#71717A] tabular">${occ.length}/${total} Kamar Terisi</span>
+              </div>
+              ${orangeCatSVG('w-20 h-20')}
+            </div>
+          </div>
+
+          ${total === 0 ? `
+            <div class="surface rounded-xl p-5 text-center space-y-2.5">
+              <p class="text-sm font-semibold text-[#18181B]">Data Kos Masih Kosong</p>
+              <p class="text-xs text-[#71717A]">Mulai dengan menambahkan kamar kos Anda agar Dashboard, Keuangan, dan Kontrak terintegrasi otomatis.</p>
+              <button type="button" data-action="open-add-room" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#18181B] text-white text-xs font-semibold">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tambah Kamar Pertama</span>
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- Perlu Perhatian -->
+          <div class="surface rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#71717A]">Perlu perhatian</span>
+              <button type="button" data-action="go-rooms-late" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-[#18181B] text-white">Buka penagihan</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-[#FEF2F2] border border-[#FECACA] rounded-lg p-2.5 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] text-[#991B1B] font-semibold block">Terlambat</span>
+                  <span class="text-base font-bold text-[#7F1D1D] tabular">${late}</span>
+                </div>
+                <i data-lucide="alert-circle" class="w-4 h-4 text-[#DC2626]"></i>
+              </div>
+              <div class="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-2.5 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] text-[#92400E] font-semibold block">Segera Jatuh Tempo</span>
+                  <span class="text-base font-bold text-[#78350F] tabular">${soon}</span>
+                </div>
+                <i data-lucide="clock" class="w-4 h-4 text-[#D97706]"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Portofolio -->
+          <div class="surface rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#71717A]">Portofolio</span>
+              <span class="text-xs font-semibold text-[#065F46] tabular">${occ.length}/${total} Kamar</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-[#52525B]">Tingkat Hunian</span>
+              <span class="text-xl font-bold text-[#18181B] tabular">${occPct}%</span>
+            </div>
+            <div class="h-1.5 w-full bg-[#F4F4F5] rounded-full overflow-hidden">
+              <div class="h-full bg-[#18181B] rounded-full" style="width:${occPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Rincian Mini Rings -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="surface rounded-xl p-3 flex items-center gap-3">
+              ${miniRingSVG(occPct, '#18181B')}
+              <div class="text-[11px] space-y-0.5 tabular">
+                <p class="font-semibold text-[#18181B]">Ketersediaan</p>
+                <p class="text-[#18181B]">• Terisi ${occPct}% (${occ.length})</p>
+                <p class="text-[#71717A]">• Tersedia ${total ? 100 - occPct : 0}% (${total - occ.length})</p>
+              </div>
+            </div>
+            <div class="surface rounded-xl p-3 flex items-center gap-3">
+              ${miniRingSVG(malePct, '#52525B', '#D4D4D8')}
+              <div class="text-[11px] space-y-0.5 tabular">
+                <p class="font-semibold text-[#18181B]">Jenis Kelamin</p>
+                <p class="text-[#3F3F46]">• Laki-laki ${malePct}% (${male})</p>
+                <p class="text-[#71717A]">• Perempuan ${occ.length ? 100 - malePct : 0}% (${occ.length - male})</p>
+              </div>
+            </div>
+            <div class="surface rounded-xl p-3 flex items-center gap-3">
+              ${miniRingSVG(workerPct, '#059669', '#D97706')}
+              <div class="text-[11px] space-y-0.5 tabular">
+                <p class="font-semibold text-[#18181B]">Pekerjaan</p>
+                <p class="text-[#065F46]">• Pekerja ${workerPct}% (${worker})</p>
+                <p class="text-[#92400E]">• Mahasiswa ${occ.length ? 100 - workerPct : 0}% (${occ.length - worker})</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Breakdown Aktivitas Kos -->
+          <div class="surface rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-xs font-semibold text-[#18181B] block">Breakdown Aktivitas &amp; Perawatan Kos</span>
+                <span class="text-[11px] text-[#71717A]">Cuci AC, kebersihan, pompa air, token listrik, Wi-Fi &amp; perbaikan</span>
+              </div>
+              <button type="button" data-action="open-activity-modal" class="px-2.5 py-1 rounded-lg bg-[#18181B] text-white text-[11px] font-semibold">+ Catat Aktivitas</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+              ${ACTIVITY_CATEGORIES.map(cat => {
+                const count = pendingActs.filter(a => a.cat === cat).length;
+                return `
+                  <div class="p-2 rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] flex items-center justify-between">
+                    <span class="text-[#52525B] truncate pr-1">${cat}</span>
+                    <span class="font-bold tabular ${count > 0 ? 'text-[#92400E]' : 'text-[#71717A]'}">${count}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${pendingActs.length > 0 ? `
+              <div class="pt-1 divide-y divide-[#E4E4E7]">
+                ${pendingActs.slice(0, 3).map(a => `
+                  <div class="py-2 flex items-center justify-between text-xs">
+                    <div>
+                      <span class="font-medium text-[#18181B]">${a.title}</span>
+                      <span class="text-[10px] text-[#71717A] ml-2">${a.cat} • Tgl ${a.day} Des</span>
+                    </div>
+                    <button type="button" data-action="toggle-act" data-id="${a.id}" class="px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] text-[10px] font-semibold">Selesai</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 2. KOS SAYA ---
+    function renderProperties() {
+      const late = state.rooms.filter(r => r.payStatus === 'telat').length;
+      return `
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h1 class="font-display font-bold text-lg text-[#18181B]">Kos Saya</h1>
+            <button type="button" data-action="go-rooms" class="text-xs px-3 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Lihat Semua Kamar</button>
+          </div>
+          <div class="surface rounded-xl p-4 space-y-3">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-lg bg-[#F4F4F5] text-[#18181B] flex items-center justify-center shrink-0">
+                <i data-lucide="building-2" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <h2 class="font-display font-semibold text-sm text-[#18181B]">${PROPERTY_INFO.name}</h2>
+                <p class="text-[11px] text-[#71717A] mt-0.5">${PROPERTY_INFO.address}</p>
+                <div class="flex flex-wrap gap-1.5 mt-2 tabular">
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#F4F4F5] text-[#18181B]">Kamar: ${state.rooms.length}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#FEF2F2] text-[#991B1B]">Terlambat: ${late}</span>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#E4E4E7] text-[11px]">
+              <button type="button" data-action="go-calendar" class="py-1.5 rounded-lg border border-[#E4E4E7] text-[#52525B] font-medium hover:bg-[#F4F4F5]">Aktivitas Kos</button>
+              <button type="button" data-action="go-rooms" class="py-1.5 rounded-lg border border-[#E4E4E7] text-[#18181B] font-semibold hover:bg-[#F4F4F5]">Kelola Kamar</button>
+              <button type="button" data-action="go-finance" class="py-1.5 rounded-lg border border-[#E4E4E7] text-[#065F46] font-medium hover:bg-[#F4F4F5]">Keuangan</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 3. KAMAR ---
+    function renderRooms() {
+      const q = state.roomSearch.toLowerCase();
+      const filtered = state.rooms.filter(r => {
+        const ms = !q || r.number.toLowerCase().includes(q) || r.tenant.toLowerCase().includes(q);
+        if (!ms) return false;
+        if (state.roomFilter === 'all') return true;
+        if (state.roomFilter === 'kosong') return r.status === 'kosong';
+        if (state.roomFilter === 'segera') return r.payStatus === 'segera';
+        if (state.roomFilter === 'telat') return r.payStatus === 'telat';
+        return true;
+      });
+      const unsigned = state.rooms.filter(r => r.status === 'terisi' && !r.contractSigned).length;
+
+      return `
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h1 class="font-display font-bold text-lg text-[#18181B]">Kamar — ${PROPERTY_INFO.name}</h1>
+              <p class="text-[11px] text-[#71717A]">Total ${state.rooms.length} kamar • Kontrak belum TTD: ${unsigned}</p>
+            </div>
+            <button type="button" data-action="open-add-room" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#18181B] text-white text-xs font-semibold">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Tambah Kamar</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { k: 'all', l: 'Semua' },
+                { k: 'kosong', l: 'Tersedia' },
+                { k: 'segera', l: 'Akan Jatuh Tempo' },
+                { k: 'telat', l: 'Terlambat' }
+              ].map(f => `
+                <button type="button" data-action="filter-room" data-filter="${f.k}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium ${state.roomFilter === f.k ? 'bg-[#18181B] text-white font-semibold' : 'surface text-[#71717A]'}">${f.l}</button>
+              `).join('')}
+            </div>
+            <input id="room-search-input" type="search" value="${state.roomSearch}" placeholder="Cari kamar / nama..." class="rounded-lg bg-white border border-[#E4E4E7] px-3 py-1.5 text-xs text-[#18181B] focus:outline-none focus:border-[#18181B]" />
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="surface rounded-xl p-8 text-center space-y-2">
+              <p class="text-xs font-semibold text-[#18181B]">Belum ada kamar yang ditambahkan</p>
+              <p class="text-[11px] text-[#71717A]">Klik tombol <strong>+ Tambah Kamar</strong> di kanan atas untuk mulai menginput unit kos Anda.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              ${filtered.map(r => {
+                const statusColor = r.status === 'kosong' ? 'text-[#065F46]' : (r.payStatus === 'telat' ? 'text-[#991B1B]' : (r.payStatus === 'segera' ? 'text-[#92400E]' : 'text-[#52525B]'));
+                const statusLabel = r.status === 'kosong' ? 'Tersedia — Siap ditempati' : (r.contractSigned ? 'Kontrak aktif' : 'Kontrak belum ditandatangani');
+                return `
+                  <button type="button" data-action="open-room-detail" data-id="${r.id}" class="text-left surface hover:border-[#18181B] rounded-xl p-3 transition-colors flex gap-3 items-start">
+                    <div class="w-8 h-8 rounded-lg bg-[#F4F4F5] text-[#18181B] font-semibold text-xs flex items-center justify-center shrink-0 tabular">${r.num}</div>
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-sm text-[#18181B] truncate">${r.status === 'terisi' ? r.tenant : r.number + ' (Kosong)'}</span>
+                        <span class="text-xs font-semibold text-[#18181B] shrink-0 tabular">${rupiah(r.price)}/bln</span>
+                      </div>
+                      ${r.status === 'terisi' ? `
+                        <p class="text-[11px] text-[#71717A] font-mono tabular">KTP: ${r.ktp.slice(0, 6)}xxxx • ${r.phone}</p>
+                        <p class="text-[11px] text-[#71717A]">Siklus bayar: Tanggal ${r.dueDay}</p>
+                      ` : ''}
+                      <p class="text-[11px] text-[#52525B] truncate">${r.type}</p>
+                      <p class="text-[11px] font-medium ${statusColor} pt-0.5">${statusLabel}</p>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // --- 4. DETAIL KAMAR ---
+    function renderRoomDetail() {
+      const r = state.rooms.find(x => x.id === state.selectedRoomId) || state.rooms[0];
+      if (!r) return renderRooms();
+      return `
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <button type="button" data-action="go-rooms" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span>Detail ${r.number}</span>
+            </button>
+            <span class="text-[11px] text-[#71717A] tabular">${rupiah(r.price)}/bln</span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2">
+            ${r.status === 'terisi' ? `
+              <button type="button" data-action="checkout-room" data-id="${r.id}" class="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[11px] font-semibold flex flex-col items-center gap-1">
+                <i data-lucide="log-out" class="w-4 h-4"></i><span>Check-out</span>
+              </button>
+              <button type="button" data-action="mark-paid" data-id="${r.id}" class="p-2.5 rounded-lg surface text-[#18181B] text-[11px] font-semibold flex flex-col items-center gap-1">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i><span>Perpanjang</span>
+              </button>
+              <button type="button" data-action="wa-bill" data-id="${r.id}" class="p-2.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-semibold flex flex-col items-center gap-1">
+                <i data-lucide="send" class="w-4 h-4"></i><span>Tagih WA</span>
+              </button>
+              <button type="button" data-action="open-contract" data-id="${r.id}" class="p-2.5 rounded-lg bg-[#18181B] text-white text-[11px] font-semibold flex flex-col items-center gap-1">
+                <i data-lucide="file-pen-line" class="w-4 h-4"></i><span>Kontrak</span>
+              </button>
+            ` : `
+              <button type="button" data-action="open-checkin" data-id="${r.id}" class="col-span-4 py-2.5 rounded-lg bg-[#18181B] text-white font-semibold text-xs">
+                + Input Data Calon Penghuni Baru
+              </button>
+            `}
+          </div>
+
+          ${r.status === 'terisi' ? `
+            <div class="surface rounded-lg p-3 flex items-center justify-between text-xs">
+              <div>
+                <span class="text-[#71717A] block text-[11px]">Jatuh tempo sewa berikutnya</span>
+                <span class="font-semibold text-[#18181B]">Tanggal ${r.dueDay} Setiap Bulan (${r.payStatus.toUpperCase()})</span>
+              </div>
+              <button type="button" data-action="mark-paid" data-id="${r.id}" class="px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#065F46] text-[11px] font-semibold">Tandai Lunas</button>
+            </div>
+
+            <div class="surface rounded-xl p-3.5 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm text-[#18181B]">${r.tenant}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${r.contractSigned ? 'bg-[#ECFDF5] text-[#065F46]' : 'bg-[#FFFBEB] text-[#92400E]'}">${r.contractSigned ? 'Aktif / Signed' : 'Belum TTD'}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-[#FAFAFA] p-3 rounded-lg border border-[#E4E4E7] tabular">
+                <p><span class="text-[#71717A]">No. KTP:</span> <span class="text-[#18181B] font-mono">${r.ktp}</span></p>
+                <p><span class="text-[#71717A]">No. Telp:</span> <span class="text-[#18181B]">${r.phone}</span></p>
+                <p><span class="text-[#71717A]">Pekerjaan:</span> <span class="text-[#18181B]">${r.job}</span></p>
+                <p><span class="text-[#71717A]">Kontak Darurat:</span> <span class="text-[#18181B]">${r.emergency}</span></p>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" data-action="open-checkin" data-id="${r.id}" class="py-2 rounded-lg border border-[#E4E4E7] text-[#18181B] font-semibold">Edit Data Penyewa</button>
+                <button type="button" data-action="open-contract" data-id="${r.id}" class="py-2 rounded-lg bg-[#18181B] text-white font-semibold">Share-Link Kontrak</button>
+              </div>
+            </div>
+          ` : `
+            <div class="surface rounded-xl p-4 text-xs text-[#71717A] space-y-1">
+              <p class="font-semibold text-[#18181B]">Fasilitas Kamar:</p>
+              <p>${r.type}</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // --- 5. KONTRAK DIGITAL ---
+    function renderContract() {
+      const r = state.rooms.find(x => x.id === state.selectedRoomId) || state.rooms[0];
+      if (!r) return renderRooms();
+      const shareUrl = `https://arvykos.app/#kontrak-kamar-${r.num}`;
+
+      return `
+        <div class="space-y-3.5">
+          <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <button type="button" data-action="open-room-detail" data-id="${r.id}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span>Share-Link Kontrak — ${r.number}</span>
+            </button>
+            <button type="button" data-action="open-tenant-share" class="px-3 py-1.5 rounded-lg bg-[#18181B] text-white text-[11px] font-semibold">
+              Simulasi Buka Link Penghuni →
+            </button>
+          </div>
+
+          <div class="no-print surface rounded-xl p-3.5 space-y-2 text-xs">
+            <span class="font-semibold text-[#18181B] block">Link Khusus Calon Penghuni (${r.tenant})</span>
+            <p class="text-[11px] text-[#71717A]">Bagikan link ini ke calon penghuni. Tanda tangan penghuni langsung tersambung realtime ke aplikasi ini.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <input type="text" readonly value="${shareUrl}" class="flex-1 rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] px-3 py-1.5 text-[11px] font-mono text-[#52525B]" />
+              <button type="button" data-action="copy-share-link" data-url="${shareUrl}" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-white font-semibold text-[#18181B]">Salin Link</button>
+              <button type="button" data-action="wa-contract-link" class="px-3 py-1.5 rounded-lg bg-[#065F46] text-white font-semibold">Kirim ke WA</button>
+            </div>
+          </div>
+
+          <div class="print-paper surface rounded-xl p-5 sm:p-6 space-y-4 text-xs">
+            <div class="text-center border-b border-[#E4E4E7] pb-3">
+              <p class="font-bold text-[11px] uppercase tracking-wider text-[#52525B]">${PROPERTY_INFO.name}</p>
+              <p class="text-[10px] text-[#71717A] max-w-md mx-auto">${PROPERTY_INFO.address}</p>
+              <h2 class="font-display font-bold text-base text-[#18181B] mt-1.5">SURAT PERJANJIAN SEWA KOS</h2>
+              <p class="text-[11px] text-[#71717A]">Nomor: ARVY/2026/${String(r.num).padStart(3, '0')}</p>
+            </div>
+
+            <div class="space-y-2 leading-relaxed text-[12px] text-[#27272A]">
+              <p><strong>Pasal 1 — Sewa &amp; Pembayaran:</strong> Masa sewa berlaku mulai ${r.startDate} dan dibayarkan setiap tanggal ${r.dueDay} sebesar ${rupiah(r.price)}.</p>
+              <p><strong>Pasal 2 — Deposit:</strong> Uang jaminan sebesar ${rupiah(r.deposit)} dikembalikan saat check-out apabila kondisi kamar dan fasilitas baik.</p>
+              <p><strong>Pasal 3 — Peraturan &amp; Tata Tertib:</strong> ${state.contractCustomNote}</p>
+            </div>
+
+            <div class="no-print space-y-2 pt-2 border-t border-[#E4E4E7]">
+              <label class="font-semibold block text-[#18181B]">Edit Tata Tertib (Pasal 3):</label>
+              <textarea id="contract-note-input" rows="2" class="w-full rounded-lg border border-[#E4E4E7] p-2 text-xs bg-[#FAFAFA]">${state.contractCustomNote}</textarea>
+              <div class="flex justify-between items-center pt-1">
+                <span class="text-[11px] font-medium ${r.contractSigned ? 'text-[#065F46]' : 'text-[#92400E]'}">Status: ${r.contractSigned ? 'Sudah Ditandatangani Penghuni' : 'Menunggu TTD Penghuni'}</span>
+                <button type="button" data-action="save-contract-note" class="px-3.5 py-1.5 rounded-lg bg-[#18181B] text-white font-semibold">Simpan Perubahan Pasal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 6. KALENDER & AKTIVITAS KOS ---
+    function renderCalendar() {
+      const days = Array.from({ length: 31 }, (_, i) => i + 1);
+      const list = state.activities.filter(a => a.day === state.selectedDay);
+
+      return `
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="font-display font-bold text-lg text-[#18181B]">Kalender &amp; Aktivitas Kos</h1>
+              <p class="text-[11px] text-[#71717A]">Jadwal cuci AC, kebersihan, pompa air, listrik &amp; perbaikan kamar</p>
+            </div>
+            <button type="button" data-action="open-activity-modal" class="px-3 py-1.5 rounded-lg bg-[#18181B] text-white text-xs font-semibold">+ Catat Aktivitas</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="surface rounded-xl p-3.5 md:col-span-2">
+              <p class="text-xs font-semibold text-[#71717A] mb-2">Desember 2026</p>
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-[#A1A1AA] mb-1">
+                <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1 tabular">
+                <div></div><div></div>
+                ${days.map(d => {
+                  const has = state.activities.some(a => a.day === d) || state.rooms.some(r => r.dueDay === d);
+                  const sel = state.selectedDay === d;
+                  return `
+                    <button type="button" data-action="select-day" data-day="${d}" class="h-8 rounded-lg text-xs font-medium flex flex-col items-center justify-center ${sel ? 'bg-[#18181B] text-white font-bold' : 'bg-[#FAFAFA] text-[#18181B] border border-[#E4E4E7]'}">
+                      <span>${d}</span>
+                      ${has ? `<span class="w-1 h-1 rounded-full ${sel ? 'bg-white' : 'bg-[#18181B]'}"></span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="surface rounded-xl p-3.5 space-y-2.5">
+              <h3 class="font-display font-semibold text-xs text-[#18181B]">Aktivitas Tgl ${state.selectedDay} Des 2026</h3>
+              ${list.length === 0 ? `<p class="text-[11px] text-[#71717A] py-4 text-center bg-[#FAFAFA] rounded-lg">Belum ada aktivitas tercatat.</p>` : list.map(a => `
+                <div class="p-2.5 rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] text-xs flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] uppercase font-semibold text-[#52525B]">${a.cat}</span>
+                    <p class="text-[#18181B] mt-0.5 font-medium ${a.done ? 'line-through text-[#71717A]' : ''}">${a.title}</p>
+                  </div>
+                  <button type="button" data-action="toggle-act" data-id="${a.id}" class="px-2 py-0.5 rounded text-[10px] font-semibold ${a.done ? 'bg-[#ECFDF5] text-[#065F46]' : 'bg-[#FFFBEB] text-[#92400E]'}">${a.done ? 'Selesai' : 'Tandai'}</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 7. KEUANGAN ---
+    function renderFinance() {
+      const totalIn = state.transactions.filter(t => t.type === 'masuk').reduce((a, b) => a + b.amount, 0);
+      const totalOut = state.transactions.filter(t => t.type === 'keluar').reduce((a, b) => a + b.amount, 0);
+      const net = totalIn - totalOut;
+      const lateSum = state.rooms.filter(r => r.payStatus === 'telat').reduce((a, b) => a + b.price, 0);
+      const soonSum = state.rooms.filter(r => r.payStatus === 'segera').reduce((a, b) => a + b.price, 0);
+
+      return `
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h1 class="font-display font-bold text-lg text-[#18181B]">Keuangan</h1>
+            <button type="button" data-action="open-tx-modal" class="px-3 py-1.5 rounded-lg bg-[#18181B] text-white text-xs font-semibold">+ Catat</button>
+          </div>
+
+          <div class="inline-flex surface p-1 rounded-lg">
+            <button type="button" data-action="fin-tab" data-tab="ringkasan" class="px-3 py-1 rounded-md text-xs font-semibold ${state.financeSubTab === 'ringkasan' ? 'bg-[#18181B] text-white' : 'text-[#71717A]'}">Ringkasan</button>
+            <button type="button" data-action="fin-tab" data-tab="kamar" class="px-3 py-1 rounded-md text-xs font-semibold ${state.financeSubTab === 'kamar' ? 'bg-[#18181B] text-white' : 'text-[#71717A]'}">Keuangan Kamar</button>
+          </div>
+
+          ${state.financeSubTab === 'ringkasan' ? `
+            <div class="surface rounded-xl p-4 space-y-3 tabular">
+              <div>
+                <span class="text-[11px] text-[#71717A]">Keuntungan bersih (Desember 2026)</span>
+                <div class="font-display text-2xl font-bold text-[#18181B] mt-0.5">${rupiah(net)}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-[#FEF2F2] border border-[#FECACA] rounded-lg p-2.5">
+                  <span class="text-[10px] text-[#991B1B] block">Terlambat</span>
+                  <span class="font-bold text-[#7F1D1D]">${rupiah(lateSum)}</span>
+                </div>
+                <div class="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-2.5">
+                  <span class="text-[10px] text-[#92400E] block">Segera Jatuh Tempo</span>
+                  <span class="font-bold text-[#78350F]">${rupiah(soonSum)}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#E4E4E7] text-xs">
+                <div><span class="text-[#71717A] block text-[11px]">Pendapatan Diakui</span><span class="font-bold text-[#065F46]">${rupiah(totalIn)}</span></div>
+                <div><span class="text-[#71717A] block text-[11px]">Pengeluaran</span><span class="font-bold text-[#991B1B]">${rupiah(totalOut)}</span></div>
+              </div>
+            </div>
+
+            <div class="surface rounded-xl p-3.5">
+              <span class="text-xs font-medium text-[#71717A] block mb-2">Tren Laba Bersih</span>
+              <div class="relative h-28"><canvas id="chart-profit-mini"></canvas></div>
+            </div>
+
+            <div class="surface rounded-xl p-3.5 space-y-2">
+              <span class="text-xs font-medium text-[#71717A]">Riwayat Transaksi</span>
+              ${state.transactions.length === 0 ? `<p class="text-[11px] text-[#71717A] py-4 text-center">Belum ada transaksi tercatat.</p>` : `
+                <div class="divide-y divide-[#E4E4E7] tabular">
+                  ${state.transactions.map(t => `
+                    <div class="py-2 flex items-center justify-between text-xs">
+                      <div><p class="text-[#18181B] font-medium">${t.desc}</p><p class="text-[10px] text-[#71717A]">${t.date}</p></div>
+                      <span class="font-semibold ${t.type === 'masuk' ? 'text-[#065F46]' : 'text-[#991B1B]'}">${t.type === 'masuk' ? '+' : '-'}${rupiah(t.amount)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          ` : `
+            <div class="surface rounded-xl p-3.5 divide-y divide-[#E4E4E7] tabular">
+              ${state.rooms.length === 0 ? `<p class="text-[11px] text-[#71717A] py-4 text-center">Belum ada data kamar.</p>` : state.rooms.map(r => {
+                const sum = state.transactions.filter(t => t.roomId === r.id && t.type === 'masuk').reduce((a, b) => a + b.amount, 0);
+                return `
+                  <div class="py-2.5 flex items-center justify-between text-xs">
+                    <div><span class="font-semibold text-[#18181B]">${r.number}</span> <span class="text-[#71717A] ml-1.5">${r.status === 'terisi' ? r.tenant : 'Kosong'}</span></div>
+                    <span class="font-semibold text-[#18181B]">${rupiah(sum)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function initProfitMiniChart() {
+      if (typeof Chart === 'undefined') return;
+      if (profitChart) { try { profitChart.destroy(); } catch (e) {} profitChart = null; }
+      if (!state.isAuthenticated || state.tenantLinkMode || state.activeTab !== 'finance' || state.financeSubTab !== 'ringkasan') return;
+      const ctx = document.getElementById('chart-profit-mini');
+      if (!ctx) return;
+      const totalIn = state.transactions.filter(t => t.type === 'masuk').reduce((a, b) => a + b.amount, 0);
+      const totalOut = state.transactions.filter(t => t.type === 'keluar').reduce((a, b) => a + b.amount, 0);
+      profitChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Des 2026'],
+          datasets: [{ data: [totalIn - totalOut], borderColor: '#18181B', backgroundColor: 'rgba(24,24,27,0.06)', fill: true, tension: 0.35, pointRadius: 4 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#71717A', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#71717A', font: { size: 10 }, callback: v => 'Rp ' + Number(v).toLocaleString('id-ID') }, grid: { color: '#F4F4F5' } }
+          }
+        }
+      });
+    }
+
+    function bindCanvas(id, key) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 360;
+      canvas.height = rect.height || 112;
+      ctx.strokeStyle = '#18181B';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      if (state[key]) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.src = state[key];
+      }
+      let drawing = false;
+      const pos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top };
+      };
+      canvas.addEventListener('mousedown', (e) => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener('mousemove', (e) => { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      window.addEventListener('mouseup', () => { if (drawing) { drawing = false; state[key] = canvas.toDataURL(); saveState(); } });
+      canvas.addEventListener('touchstart', (e) => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
+      canvas.addEventListener('touchend', () => { if (drawing) { drawing = false; state[key] = canvas.toDataURL(); saveState(); } });
+    }
+
+    function renderMain() {
+      const shell = document.getElementById('app-shell-wrapper');
+      const header = document.getElementById('main-header');
+
+      if (state.tenantLinkMode) {
+        header.classList.add('hidden');
+        shell.innerHTML = renderTenantShareView();
+        lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+        bindCanvas('tenant-sig-canvas', 'tenantSig');
+        return;
+      }
+
+      if (!state.isAuthenticated) {
+        header.classList.add('hidden');
+        shell.innerHTML = renderAuthScreen();
+        lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+        return;
+      }
+
+      header.classList.remove('hidden');
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.classList.remove('bg-[#18181B]', 'text-white');
+        b.classList.add('text-[#71717A]');
+      });
+      document.getElementById(`mode-${state.viewMode}`).classList.add('bg-[#18181B]', 'text-white');
+      document.getElementById(`mode-${state.viewMode}`).classList.remove('text-[#71717A]');
+
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+        { id: 'properties', label: 'Kos Saya', icon: 'building-2' },
+        { id: 'rooms', label: 'Kamar', icon: 'bed-double' },
+        { id: 'calendar', label: 'Aktivitas', icon: 'calendar-range' },
+        { id: 'finance', label: 'Keuangan', icon: 'circle-dollar-sign' }
+      ];
+
+      let content = '';
+      if (state.activeTab === 'dashboard') content = renderDashboard();
+      else if (state.activeTab === 'properties') content = renderProperties();
+      else if (state.activeTab === 'rooms') content = renderRooms();
+      else if (state.activeTab === 'room_detail') content = renderRoomDetail();
+      else if (state.activeTab === 'contract') content = renderContract();
+      else if (state.activeTab === 'calendar') content = renderCalendar();
+      else content = renderFinance();
+
+      const activeNav = (state.activeTab === 'room_detail' || state.activeTab === 'contract') ? 'rooms' : state.activeTab;
+
+      if (state.viewMode === 'web') {
+        shell.innerHTML = `
+          <div class="surface rounded-xl overflow-hidden flex flex-col md:flex-row min-h-[600px]">
+            <aside class="no-print w-full md:w-52 bg-[#FAFAFA] border-b md:border-b-0 md:border-r border-[#E4E4E7] p-3 flex flex-col justify-between">
+              <nav class="flex md:flex-col gap-1 overflow-x-auto no-scrollbar">
+                ${navItems.map(n => `
+                  <button type="button" data-action="nav" data-tab="${n.id}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${activeNav === n.id ? 'bg-[#18181B] text-white font-semibold' : 'text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F4F5]'}">
+                    <i data-lucide="${n.icon}" class="w-4 h-4"></i>
+                    <span>${n.label}</span>
+                  </button>
+                `).join('')}
+              </nav>
+              <div class="hidden md:flex flex-col items-center text-center pt-3 border-t border-[#E4E4E7]">
+                ${orangeCatSVG('w-16 h-16')}
+                <span class="text-[11px] font-medium text-[#52525B] mt-1">ARVY Kos Manager</span>
+              </div>
+            </aside>
+            <section class="flex-1 p-4 sm:p-5 overflow-y-auto">${content}</section>
+          </div>
+        `;
+      } else {
+        shell.innerHTML = `
+          <div class="flex flex-col items-center space-y-3">
+            <div class="no-print flex items-center gap-2 surface px-3 py-1 rounded-full text-xs">
+              <button type="button" data-action="set-os" data-os="ios" class="px-2 py-0.5 rounded-full ${state.mobileOS === 'ios' ? 'bg-[#18181B] text-white font-semibold' : 'text-[#71717A]'}">iOS</button>
+              <button type="button" data-action="set-os" data-os="android" class="px-2 py-0.5 rounded-full ${state.mobileOS === 'android' ? 'bg-[#18181B] text-white font-semibold' : 'text-[#71717A]'}">Android</button>
+            </div>
+            <div class="phone-frame">
+              ${state.mobileOS === 'ios' ? `<div class="phone-notch"></div>` : `<div class="h-5 flex justify-between px-5 pt-1.5 text-[10px] text-[#71717A]"><span>13:37</span><span>5G • 83%</span></div>`}
+              <div class="flex-1 overflow-y-auto no-scrollbar p-3.5">${content}</div>
+              <nav class="bg-white border-t border-[#E4E4E7] px-1 py-1.5 grid grid-cols-5 gap-0.5 shrink-0">
+                ${navItems.map(n => `
+                  <button type="button" data-action="nav" data-tab="${n.id}" class="flex flex-col items-center justify-center py-1 rounded-lg ${activeNav === n.id ? 'text-[#18181B] font-semibold' : 'text-[#71717A]'}">
+                    <i data-lucide="${n.icon}" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[9px]">${n.label}</span>
+                  </button>
+                `).join('')}
+              </nav>
+            </div>
+          </div>
+        `;
+      }
+
+      lucide.createIcons({ attrs: { 'stroke-width': 1.75 } });
+      initProfitMiniChart();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    document.addEventListener('submit', (e) => {
+      if (e.target.id === 'auth-form') {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-pass').value;
+        const errEl = document.getElementById('auth-error');
+        if (!state.ownerAccount) {
+          state.ownerAccount = { email, password: pass };
+          state.isAuthenticated = true;
+          saveState();
+          renderMain();
+          showToast('Akun pemilik berhasil dibuat!');
+        } else {
+          if (email === state.ownerAccount.email && pass === state.ownerAccount.password) {
+            state.isAuthenticated = true;
+            saveState();
+            renderMain();
+            showToast('Selamat datang kembali!');
+          } else {
+            errEl.textContent = 'Email atau kata sandi tidak sesuai.';
+            errEl.classList.remove('hidden');
+          }
+        }
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.target.id === 'btn-reset-owner') {
+        state.ownerAccount = null;
+        state.isAuthenticated = false;
+        saveState();
+        renderMain();
+        return;
+      }
+      const closeBtn = e.target.closest('[data-close]');
+      if (closeBtn) { closeModal(closeBtn.dataset.close); return; }
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const act = btn.dataset.action;
+
+      if (act === 'nav') { state.activeTab = btn.dataset.tab; renderMain(); }
+      else if (act === 'set-os') { state.mobileOS = btn.dataset.os; renderMain(); }
+      else if (act === 'go-rooms') { state.activeTab = 'rooms'; renderMain(); }
+      else if (act === 'go-rooms-late') { state.activeTab = 'rooms'; state.roomFilter = 'telat'; renderMain(); }
+      else if (act === 'go-calendar') { state.activeTab = 'calendar'; renderMain(); }
+      else if (act === 'go-finance') { state.activeTab = 'finance'; renderMain(); }
+      else if (act === 'filter-room') { state.roomFilter = btn.dataset.filter; renderMain(); }
+      else if (act === 'open-room-detail') { state.selectedRoomId = Number(btn.dataset.id); state.activeTab = 'room_detail'; renderMain(); }
+      else if (act === 'open-add-room') { const m = document.getElementById('add-room-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+      else if (act === 'open-activity-modal') { const m = document.getElementById('activity-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+      else if (act === 'toggle-act') {
+        const a = state.activities.find(x => x.id === Number(btn.dataset.id));
+        if (a) { a.done = !a.done; saveState(); renderMain(); showToast(a.done ? 'Aktivitas ditandai selesai!' : 'Aktivitas dibuka kembali.'); }
+      }
+      else if (act === 'open-checkin') {
+        const r = state.rooms.find(x => x.id === Number(btn.dataset.id));
+        document.getElementById('checkin-room-id').value = r.id;
+        document.getElementById('checkin-room-title').textContent = `Data Penghuni — ${r.number}`;
+        const m = document.getElementById('checkin-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+      }
+      else if (act === 'mark-paid') {
+        const r = state.rooms.find(x => x.id === Number(btn.dataset.id));
+        if (r) {
+          r.payStatus = 'lunas';
+          state.transactions.unshift({ id: Date.now(), date: '06 Des 2026', desc: `Sewa ${r.number} (${r.tenant})`, type: 'masuk', amount: r.price, roomId: r.id });
+          saveState(); showToast(`${r.number} ditandai Lunas!`); renderMain();
+        }
+      }
+      else if (act === 'checkout-room') {
+        const r = state.rooms.find(x => x.id === Number(btn.dataset.id));
+        if (r) {
+          r.status = 'kosong'; r.payStatus = 'kosong'; r.tenant = '-'; r.ktp = '-'; r.phone = '-'; r.contractSigned = false;
+          saveState(); showToast(`${r.number} berhasil Check-out.`); state.activeTab = 'rooms'; renderMain();
+        }
+      }
+      else if (act === 'wa-bill') {
+        const r = state.rooms.find(x => x.id === Number(btn.dataset.id));
+        showToast(`Tagihan WA untuk ${r.tenant} (${rupiah(r.price)}) siap dikirim!`);
+      }
+      else if (act === 'open-contract') {
+        state.selectedRoomId = Number(btn.dataset.id); state.activeTab = 'contract'; renderMain();
+      }
+      else if (act === 'save-contract-note') {
+        const noteEl = document.getElementById('contract-note-input');
+        if (noteEl) state.contractCustomNote = noteEl.value;
+        saveState(); showToast('Isi pasal perjanjian disimpan!');
+      }
+      else if (act === 'copy-share-link') {
+        const url = btn.dataset.url;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url);
+        showToast('Link perjanjian berhasil disalin!');
+      }
+      else if (act === 'open-tenant-share') { state.tenantLinkMode = true; renderMain(); }
+      else if (act === 'exit-tenant-share') { state.tenantLinkMode = false; renderMain(); }
+      else if (act === 'clear-tenant-sig') { state.tenantSig = null; renderMain(); }
+      else if (act === 'wa-contract-link') { showToast('Link kontrak digital siap dikirim via WhatsApp!'); }
+      else if (act === 'finish-contract') {
+        const r = state.rooms.find(x => x.id === Number(btn.dataset.id));
+        if (r) r.contractSigned = true;
+        saveState(); showToast('Perjanjian disahkan & tersambung realtime ke Pemilik!'); renderMain();
+      }
+      else if (act === 'print-contract') { window.print(); }
+      else if (act === 'select-day') { state.selectedDay = Number(btn.dataset.day); renderMain(); }
+      else if (act === 'fin-tab') { state.financeSubTab = btn.dataset.tab; renderMain(); }
+      else if (act === 'open-tx-modal') { const m = document.getElementById('tx-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'room-search-input') {
+        state.roomSearch = e.target.value; renderMain();
+        const el = document.getElementById('room-search-input');
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      }
+    });
+
+    document.getElementById('mode-web').addEventListener('click', () => { state.viewMode = 'web'; renderMain(); });
+    document.getElementById('mode-mobile').addEventListener('click', () => { state.viewMode = 'mobile'; renderMain(); });
+    document.getElementById('btn-logout').addEventListener('click', () => { state.isAuthenticated = false; saveState(); renderMain(); });
+    document.getElementById('btn-sync-settings').addEventListener('click', () => {
+      document.getElementById('sync-url').value = state.supabaseUrl || '';
+      document.getElementById('sync-key').value = state.supabaseKey || '';
+      const m = document.getElementById('sync-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+    });
+
+    document.getElementById('sync-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.supabaseUrl = document.getElementById('sync-url').value.trim();
+      state.supabaseKey = document.getElementById('sync-key').value.trim();
+      saveState(); closeModal('sync-modal'); showToast('Pengaturan Cloud Sync disimpan!');
+    });
+
+    document.getElementById('add-room-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const numStr = document.getElementById('new-room-number').value.trim();
+      const cap = document.getElementById('new-room-cap').value;
+      const price = Number(document.getElementById('new-room-price').value);
+      const deposit = Number(document.getElementById('new-room-deposit').value);
+      const facs = Array.from(document.querySelectorAll('#facility-chips input:checked')).map(c => c.value).join(', ');
+      state.rooms.push({
+        id: Date.now(), num: state.rooms.length + 1, number: numStr, capacity: cap, type: facs || 'Standar', price, deposit,
+        status: 'kosong', payStatus: 'kosong', tenant: '-', ktp: '-', gender: '-', job: '-', phone: '-', emergency: '-', dueDay: 0, startDate: '-', contractSigned: false
+      });
+      saveState(); e.target.reset(); closeModal('add-room-modal'); showToast(`${numStr} ditambahkan!`); renderMain();
+    });
+
+    document.getElementById('checkin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const r = state.rooms.find(x => x.id === Number(document.getElementById('checkin-room-id').value));
+      if (r) {
+        r.status = 'terisi'; r.payStatus = 'lunas';
+        r.tenant = document.getElementById('ci-name').value.trim();
+        r.ktp = document.getElementById('ci-ktp').value.trim();
+        r.phone = document.getElementById('ci-phone').value.trim();
+        r.gender = document.getElementById('ci-gender').value;
+        r.job = document.getElementById('ci-job').value;
+        r.dueDay = Number(document.getElementById('ci-due').value) || 6;
+        r.emergency = document.getElementById('ci-emergency').value.trim();
+        r.startDate = '06 Des 2026';
+        state.transactions.unshift({ id: Date.now(), date: '06 Des 2026', desc: `Check-in ${r.number} (${r.tenant})`, type: 'masuk', amount: r.price, roomId: r.id });
+        saveState(); e.target.reset(); closeModal('checkin-modal'); showToast(`${r.tenant} check-in di ${r.number}!`); renderMain();
+      }
+    });
+
+    document.getElementById('activity-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('act-cat').value;
+      const title = document.getElementById('act-title').value.trim();
+      const day = Number(document.getElementById('act-day').value) || 6;
+      const cost = Number(document.getElementById('act-cost').value) || 0;
+      state.activities.unshift({ id: Date.now(), cat, title, day, cost, done: false });
+      if (cost > 0) {
+        state.transactions.unshift({ id: Date.now() + 1, date: `${String(day).padStart(2, '0')} Des 2026`, desc: `${cat}: ${title}`, type: 'keluar', amount: cost, roomId: null });
+      }
+      saveState(); e.target.reset(); closeModal('activity-modal'); showToast('Aktivitas kos dicatat!'); renderMain();
+    });
+
+    document.getElementById('tx-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.transactions.unshift({
+        id: Date.now(), date: '06 Des 2026', desc: document.getElementById('tx-desc').value.trim(),
+        type: document.getElementById('tx-type').value, amount: Number(document.getElementById('tx-amount').value), roomId: null
+      });
+      saveState(); e.target.reset(); closeModal('tx-modal'); showToast('Transaksi disimpan!'); renderMain();
+    });
+
+    document.getElementById('btn-export-excel').addEventListener('click', () => {
+      const roomRows = state.rooms.map(r => ({
+        'No Kamar': r.number,
+        'Kapasitas': r.capacity,
+        'Fasilitas': r.type,
+        'Harga Sewa (Rp)': r.price,
+        'Deposit (Rp)': r.deposit,
+        'Status Kamar': r.status === 'terisi' ? 'Terisi' : 'Kosong',
+        'Nama Penghuni': r.tenant,
+        'NIK KTP': r.ktp,
+        'No WhatsApp': r.phone,
+        'Pekerjaan': r.job,
+        'Jatuh Tempo Tgl': r.dueDay || '-',
+        'Status Bayar': r.payStatus,
+        'Kontrak TTD': r.contractSigned ? 'Sudah' : 'Belum'
+      }));
+      const txRows = state.transactions.map(t => ({
+        'Tanggal': t.date,
+        'Jenis': t.type === 'masuk' ? 'Pemasukan' : 'Pengeluaran',
+        'Keterangan': t.desc,
+        'Nominal (Rp)': t.amount
+      }));
+      const actRows = state.activities.map(a => ({
+        'Tanggal': a.day + ' Des 2026',
+        'Kategori': a.cat,
+        'Detail Pekerjaan': a.title,
+        'Biaya (Rp)': a.cost || 0,
+        'Status': a.done ? 'Selesai' : 'Terjadwal'
+      }));
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(roomRows.length ? roomRows : [{ Info: 'Belum ada data kamar' }]), 'Kamar & Penghuni');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ Info: 'Belum ada transaksi' }]), 'Keuangan');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(actRows.length ? actRows : [{ Info: 'Belum ada aktivitas' }]), 'Aktivitas Kos');
+        XLSX.writeFile(wb, 'Laporan-ARVY-Kos.xlsx');
+        showToast('File Excel (.xlsx) berhasil diunduh!');
+      } else {
+        const header = Object.keys(roomRows[0] || { Info: '' }).join(',');
+        const csv = [header, ...roomRows.map(r => Object.values(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Laporan-ARVY-Kos.csv'; a.click();
+        showToast('File Spreadsheet (.csv) berhasil diunduh!');
+      }
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'backup-arvy-kos.json'; a.click();
+      showToast('Backup JSON diunduh!');
+    });
+
+    document.getElementById('input-import').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { state = { ...defaultState, ...JSON.parse(reader.result) }; saveState(); renderMain(); showToast('Data dipulihkan!'); }
+        catch (err) { showToast('File tidak valid.'); }
+      };
+      reader.readAsText(file);
+    });
+
+    renderMain();
+  </script>
+</body>
+</html>
