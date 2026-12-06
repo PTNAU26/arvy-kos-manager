@@ -2,7 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FAFAFA" />
   <title>ARVY Guest house &amp; Kos — Manajemen Properti</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -63,6 +67,10 @@
     .ocat-wave { transform-origin: 21px 56px; animation: orangeWave 1.35s ease-in-out infinite; }
     .ocat-eye { transform-origin: center 39px; animation: orangeBlink 3.6s infinite; }
     .ocat-ear { transform-origin: 26px 22px; animation: orangeEar 4.5s infinite; }
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
     @media print {
       .no-print { display: none !important; }
       body { background: #FFFFFF !important; }
@@ -89,7 +97,7 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="btn-sync-settings" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-[11px] font-medium text-[#52525B] hover:text-[#18181B]">
+        <button id="btn-sync-settings" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white text-[11px] font-semibold text-[#18181B] hover:bg-[#F4F4F5]">
           <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
           <span>Cloud Sync</span>
         </button>
@@ -320,7 +328,7 @@
       </div>
       <p class="text-[#52525B] leading-relaxed">Saat ini seluruh data tersinkronisasi <strong>realtime</strong> antar tab/komponen melalui <em>BroadcastChannel</em> &amp; penyimpanan lokal. Untuk sinkronisasi lintas HP (iOS, Android, Web) saat di-hosting gratis, masukkan kredensial <strong>Supabase Free Tier</strong> Anda di bawah ini:</p>
       <div class="p-2.5 rounded-lg bg-[#FAFAFA] border border-[#E4E4E7] text-[10px] font-mono text-[#52525B] select-all">
-        CREATE TABLE IF NOT EXISTS kos_state (id text primary key, data jsonb, updated_at timestamptz default now());
+        CREATE TABLE IF NOT EXISTS kos_state (id text primary key, data jsonb not null, updated_at timestamptz default now()); ALTER TABLE kos_state ENABLE ROW LEVEL SECURITY; CREATE POLICY "Akses baca tulis" ON kos_state FOR ALL USING (true) WITH CHECK (true);
       </div>
       <form id="sync-form" class="space-y-2.5">
         <div>
@@ -556,11 +564,13 @@
               </button>
             </form>
 
-            ${hasAccount ? `
-              <div class="pt-3 border-t border-[#E4E4E7] text-center">
-                <button type="button" id="btn-reset-owner" class="text-[11px] text-[#71717A] hover:text-[#18181B] underline">Reset akun pemilik (data tetap tersimpan)</button>
-              </div>
-            ` : ''}
+            <div class="pt-3 border-t border-[#E4E4E7] flex flex-col items-center gap-2 text-center">
+              <button type="button" data-action="open-sync-modal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] text-[11px] font-semibold text-[#18181B] hover:bg-[#F4F4F5]">
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                <span>Pengaturan Cloud Sync (Supabase)</span>
+              </button>
+              ${hasAccount ? `<button type="button" id="btn-reset-owner" class="text-[11px] text-[#71717A] hover:text-[#18181B] underline">Reset akun pemilik (data tetap tersimpan)</button>` : ''}
+            </div>
           </div>
         </div>
       `;
@@ -821,6 +831,18 @@
               <button type="button" data-action="go-finance" class="py-1.5 rounded-lg border border-[#E4E4E7] text-[#065F46] font-medium hover:bg-[#F4F4F5]">Keuangan</button>
             </div>
           </div>
+          <div class="surface rounded-xl p-4 space-y-2.5">
+            <span class="text-xs font-semibold text-[#18181B] block">Sinkronisasi &amp; Laporan</span>
+            <p class="text-[11px] text-[#71717A]">Hubungkan ke Supabase untuk sync realtime lintas HP, atau unduh seluruh data ke Excel.</p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <button type="button" data-action="open-sync-modal" class="py-2 px-3 rounded-lg bg-[#18181B] text-white font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="cloud" class="w-3.5 h-3.5"></i><span>Cloud Sync</span>
+              </button>
+              <button type="button" data-action="trigger-excel" class="py-2 px-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Export Excel</span>
+              </button>
+            </div>
+          </div>
         </div>
       `;
     }
@@ -914,7 +936,7 @@
             <span class="text-[11px] text-[#71717A] tabular">${rupiah(r.price)}/bln</span>
           </div>
 
-          <div class="grid grid-cols-4 gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             ${r.status === 'terisi' ? `
               <button type="button" data-action="checkout-room" data-id="${r.id}" class="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[11px] font-semibold flex flex-col items-center gap-1">
                 <i data-lucide="log-out" class="w-4 h-4"></i><span>Check-out</span>
@@ -1257,23 +1279,36 @@
 
       if (state.viewMode === 'web') {
         shell.innerHTML = `
-          <div class="surface rounded-xl overflow-hidden flex flex-col md:flex-row min-h-[600px]">
-            <aside class="no-print w-full md:w-52 bg-[#FAFAFA] border-b md:border-b-0 md:border-r border-[#E4E4E7] p-3 flex flex-col justify-between">
-              <nav class="flex md:flex-col gap-1 overflow-x-auto no-scrollbar">
+          <div class="surface rounded-xl overflow-hidden flex flex-col md:flex-row min-h-[600px] pb-14 md:pb-0">
+            <aside class="no-print hidden md:flex w-52 bg-[#FAFAFA] border-r border-[#E4E4E7] p-3 flex-col justify-between">
+              <nav class="flex flex-col gap-1">
                 ${navItems.map(n => `
                   <button type="button" data-action="nav" data-tab="${n.id}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${activeNav === n.id ? 'bg-[#18181B] text-white font-semibold' : 'text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F4F5]'}">
                     <i data-lucide="${n.icon}" class="w-4 h-4"></i>
                     <span>${n.label}</span>
                   </button>
                 `).join('')}
+                <button type="button" data-action="open-sync-modal" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F4F5] mt-1 border-t border-[#E4E4E7] pt-3">
+                  <i data-lucide="cloud" class="w-4 h-4"></i>
+                  <span>Cloud Sync</span>
+                </button>
               </nav>
               <div class="hidden md:flex flex-col items-center text-center pt-3 border-t border-[#E4E4E7]">
                 ${orangeCatSVG('w-16 h-16')}
                 <span class="text-[11px] font-medium text-[#52525B] mt-1">ARVY Kos Manager</span>
               </div>
             </aside>
-            <section class="flex-1 p-4 sm:p-5 overflow-y-auto">${content}</section>
+            <section class="flex-1 p-3.5 sm:p-5 overflow-y-auto">${content}</section>
           </div>
+          <!-- Native-style Bottom Nav for real iOS / Android screens (<768px) -->
+          <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E4E4E7] px-1 pt-1.5 safe-bottom grid grid-cols-5 gap-0.5">
+            ${navItems.map(n => `
+              <button type="button" data-action="nav" data-tab="${n.id}" class="flex flex-col items-center justify-center py-1 rounded-lg ${activeNav === n.id ? 'text-[#18181B] font-semibold' : 'text-[#71717A]'}">
+                <i data-lucide="${n.icon}" class="w-4 h-4 mb-0.5"></i>
+                <span class="text-[10px]">${n.label}</span>
+              </button>
+            `).join('')}
+          </nav>
         `;
       } else {
         shell.innerHTML = `
@@ -1292,6 +1327,10 @@
                     <span class="text-[9px]">${n.label}</span>
                   </button>
                 `).join('')}
+                <button type="button" data-action="open-sync-modal" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F4F5] mt-1 border-t border-[#E4E4E7] pt-3">
+                  <i data-lucide="cloud" class="w-4 h-4"></i>
+                  <span>Cloud Sync</span>
+                </button>
               </nav>
             </div>
           </div>
@@ -1412,6 +1451,8 @@
       else if (act === 'select-day') { state.selectedDay = Number(btn.dataset.day); renderMain(); }
       else if (act === 'fin-tab') { state.financeSubTab = btn.dataset.tab; renderMain(); }
       else if (act === 'open-tx-modal') { const m = document.getElementById('tx-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+      else if (act === 'open-sync-modal') { document.getElementById('btn-sync-settings').click(); }
+      else if (act === 'trigger-excel') { document.getElementById('btn-export-excel').click(); }
     });
 
     document.addEventListener('input', (e) => {
